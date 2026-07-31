@@ -1,0 +1,8 @@
+node_modules/
+electroshop.db
+electroshop.db-journal
+electroshop.db-wal
+electroshop.db-shm
+uploads/*
+!uploads/.gitkeep
+.env
