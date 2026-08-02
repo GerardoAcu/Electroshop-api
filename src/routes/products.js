@@ -126,6 +126,31 @@ productsRouter.delete("/:id", (req, res) => {
   res.status(204).send();
 });
 
+/**
+ * PATCH /api/products/:id/stock -> ajusta el stock sumando/restando un delta,
+ * de forma atómica en la base (evita que dos compras simultáneas se pisen
+ * al leer y escribir el stock por separado). Body: { delta: number }.
+ * Ej: delta -2 al confirmar una compra, delta +2 al cancelar un pedido.
+ */
+productsRouter.patch("/:id/stock", (req, res) => {
+  const { delta } = req.body;
+
+  if (typeof delta !== "number" || !Number.isFinite(delta)) {
+    return res.status(400).json({ error: "delta debe ser un número." });
+  }
+
+  const existing = db.prepare("SELECT * FROM products WHERE id = ?").get(req.params.id);
+  if (!existing) return res.status(404).json({ error: "Producto no encontrado." });
+
+  db.prepare("UPDATE products SET stock = MAX(stock + ?, 0) WHERE id = ?").run(
+    delta,
+    req.params.id
+  );
+
+  const updated = db.prepare("SELECT * FROM products WHERE id = ?").get(req.params.id);
+  res.json(serialize(updated));
+});
+
 /** POST /api/products/:id/photo -> sube/reemplaza la foto de un producto (campo "photo"). */
 productsRouter.post("/:id/photo", upload.single("photo"), (req, res) => {
   const existing = db.prepare("SELECT * FROM products WHERE id = ?").get(req.params.id);
