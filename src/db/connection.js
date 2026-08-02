@@ -3,7 +3,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DB_PATH = path.join(__dirname, "..", "..", "electroshop.db");
+
+// En producción (Railway), DATABASE_PATH debe apuntar a un Volume persistente
+// (ej: /data/electroshop.db), para que la base no se borre en cada deploy.
+// En desarrollo local, si no está seteada, usa un archivo junto al proyecto.
+const DB_PATH =
+  process.env.DATABASE_PATH || path.join(__dirname, "..", "..", "electroshop.db");
 
 export const db = new Database(DB_PATH);
 db.pragma("journal_mode = WAL");
